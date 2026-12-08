@@ -695,15 +695,77 @@ function render(){
   document.getElementById("player2").classList.toggle("active",currentPlayer===2&&!finished);
 }
 
-function findPlayer(answer){
+async function findPlayer(answer){
   const key=normalize(answer);
   if(!key) return null;
-  return players.find(p =>
+  const local = players.find(p =>
     [p.n,...(p.a||[])].some(name=>normalize(name)===key)
-  ) || null;
+  );
+  if(local) return local;
+
+  // Recherche complémentaire dans Wikidata : des centaines de milliers
+  // de footballeurs, au lieu de limiter le jeu à la petite liste locale.
+  try {
+    const searchUrl = "https://www.wikidata.org/w/api.php?action=wbsearchentities&search="+
+      encodeURIComponent(answer)+"&language=fr&uselang=fr&format=json&origin=*&limit=8";
+    const searchResponse = await fetch(searchUrl);
+    if(!searchResponse.ok) return null;
+    const searchData = await searchResponse.json();
+    const hits = (searchData.search||[]).filter(x=>x.id);
+    if(!hits.length) return null;
+
+    const ids = hits.map(x=>x.id).join("|");
+    const entityUrl = "https://www.wikidata.org/w/api.php?action=wbgetentities&ids="+
+      encodeURIComponent(ids)+"&props=labels|aliases|claims&languages=fr|en&format=json&origin=*";
+    const entityResponse = await fetch(entityUrl);
+    if(!entityResponse.ok) return null;
+    const entityData = await entityResponse.json();
+
+    const labelOf = (claim) => claim?.mainsnak?.datavalue?.value?.id;
+    const entityIds = new Set();
+    for(const hit of hits){
+      const e = entityData.entities?.[hit.id];
+      if(!e) continue;
+      const occupationIds = (e.claims?.P106||[]).map(labelOf);
+      // Q937857 = association football player
+      if(!occupationIds.includes("Q937857")) continue;
+      for(const prop of ["P54","P27","P166"]){
+        for(const claim of (e.claims?.[prop]||[])){
+          const id=labelOf(claim);
+          if(id) entityIds.add(id);
+        }
+      }
+      const label = e.labels?.fr?.value || e.labels?.en?.value || hit.label;
+      const aliases = [...(e.aliases?.fr||[]),...(e.aliases?.en||[])].map(a=>a.value);
+      if(normalize(label)!==key && !aliases.some(a=>normalize(a)===key)) continue;
+
+      const relatedIds=[...entityIds];
+      let related={};
+      if(relatedIds.length){
+        const relUrl="https://www.wikidata.org/w/api.php?action=wbgetentities&ids="+
+          encodeURIComponent(relatedIds.join("|"))+"&props=labels&languages=fr|en&format=json&origin=*";
+        const relResponse=await fetch(relUrl);
+        if(relResponse.ok) related=(await relResponse.json()).entities||{};
+      }
+      const namesFor = prop => (e.claims?.[prop]||[]).map(labelOf)
+        .filter(Boolean).map(id=>related[id]?.labels?.fr?.value||related[id]?.labels?.en?.value||"")
+        .filter(Boolean);
+      const heightClaim=(e.claims?.P2048||[]).find(x=>x.mainsnak?.datavalue?.value?.amount);
+      const heightValue=heightClaim?Number(heightClaim.mainsnak.datavalue.value.amount):NaN;
+      const player={
+        n:label,a:aliases,h:Number.isFinite(heightValue)?Math.round(heightValue*100):0,
+        c:namesFor("P54"),nt:namesFor("P27"),t:namesFor("P166"),
+        l:[],co:[],mates:[]
+      };
+      return player;
+    }
+  } catch(error) {
+    console.warn("Recherche football en ligne indisponible",error);
+  }
+  return null;
 }
 
-function play(index){
+async function play(index){
   if(finished || board[index]) return;
   const r=Math.floor(index/3);
   const c=index%3;
@@ -713,7 +775,8 @@ function play(index){
   );
   if(answer===null) return;
 
-  const player=findPlayer(answer.trim());
+  messageElement.textContent="Recherche du joueur…";
+  const player=await findPlayer(answer.trim());
   if(!player){
     messageElement.textContent="Joueur introuvable dans la base. Vérifie l'orthographe ou essaie un autre nom.";
     return;
