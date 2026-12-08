@@ -6,487 +6,789 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FC Tic-Tac-Toe</title>
 <style>
+:root {
+  --bg:#08111f; --panel:#111e30; --panel2:#17283e;
+  --text:#f4f7fb; --muted:#9aabc0; --green:#35d49a;
+  --blue:#4da3ff; --red:#ff647c; --line:#2b405b;
+}
 *{box-sizing:border-box}
 body{
- margin:0;background:#101827;color:white;
- font-family:Arial,sans-serif;text-align:center;
+  margin:0;min-height:100vh;padding:24px 14px;
+  background:radial-gradient(circle at top,#193451 0,#08111f 55%);
+  color:var(--text);font-family:Arial,sans-serif;
 }
-header{padding:22px 10px}
-h1{color:#39e783;font-size:34px;margin:5px}
-.subtitle{color:#9eafc5}
-.container{max-width:900px;margin:auto;padding:15px}
-.score{
- display:flex;justify-content:space-around;
- background:#1c2b40;padding:15px;border-radius:12px;
- margin-bottom:18px
+main{max-width:900px;margin:auto}
+header{text-align:center;margin:10px 0 25px}
+h1{font-size:clamp(2rem,7vw,3.7rem);margin:0;font-weight:900;letter-spacing:-2px}
+h1 span{color:var(--green)}
+.subtitle{color:var(--muted);margin-top:9px}
+.panel{
+  background:rgba(17,30,48,.94);border:1px solid var(--line);
+  border-radius:18px;padding:18px;margin-bottom:16px;
 }
-.score strong{display:block;font-size:27px;margin-top:5px}
-#turn{font-size:20px;margin:18px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+label{color:var(--muted);font-size:.9rem}
+select,button{
+  border:0;border-radius:10px;padding:12px 15px;font-weight:700;
+  font-size:.95rem;
+}
+select{background:var(--panel2);color:white;border:1px solid var(--line)}
+button{cursor:pointer;background:var(--green);color:#07151a}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+button.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}
+.info{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:15px 0}
+.player{
+  flex:1;min-width:120px;padding:13px;border-radius:12px;
+  background:var(--panel2);border:1px solid var(--line);text-align:center;
+}
+.player strong{display:block;font-size:1.35rem;margin-top:5px}
+.player.active{border:2px solid var(--green)}
+.player.p1 strong{color:var(--blue)}
+.player.p2 strong{color:var(--red)}
+#status{text-align:center;font-weight:700;margin:15px 0;color:var(--green);min-height:22px}
 .board{
- display:grid;
- grid-template-columns:repeat(4,minmax(0,1fr));
- gap:6px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;align-items:stretch;
 }
+.corner,.category{
+  min-height:82px;padding:8px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+}
+.corner{background:#0b1727;color:var(--muted);font-size:.8rem}
 .category{
- background:#263b55;
- display:flex;align-items:center;justify-content:center;
- min-height:95px;padding:8px;
- border-radius:8px;font-size:13px;font-weight:bold;
+  background:#203650;border:1px solid #38516e;font-size:clamp(.65rem,2.4vw,.9rem);
+  font-weight:800;line-height:1.2;
 }
-.corner{background:transparent}
 .cell{
- background:#1b2b40;border:2px solid #344a65;
- border-radius:9px;min-height:110px;
- display:flex;align-items:center;justify-content:center;
- cursor:pointer;font-size:45px;font-weight:bold;
- transition:.2s;
+  min-height:105px;border:1px solid var(--line);border-radius:12px;
+  background:#101f32;color:white;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;flex-direction:column;
+  gap:7px;padding:8px;transition:.15s;
 }
-.cell:hover{background:#30445e;border-color:#39e783}
-.cell.used{cursor:not-allowed;background:#263a4d}
-.o{color:#39e783}
-.x{color:#ff6464}
-#message{min-height:30px;margin:16px;font-weight:bold}
-button{
- background:#39e783;color:#102017;border:0;
- padding:13px 22px;border-radius:8px;
- font-size:15px;font-weight:bold;cursor:pointer;
- margin:7px;
+.cell:hover:not(:disabled){background:#1b3550;border-color:var(--green)}
+.cell:disabled{cursor:default;opacity:1}
+.cell .mark{font-size:2rem;font-weight:900}
+.cell .answer{font-size:.75rem;color:#cbd8e8;overflow-wrap:anywhere}
+.cell.p1 .mark{color:var(--blue)}
+.cell.p2 .mark{color:var(--red)}
+.cell.winner{outline:2px solid var(--green);background:#173b39}
+.legend{color:var(--muted);font-size:.83rem;margin-top:13px;text-align:center}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:17px}
+#message{
+  text-align:center;min-height:24px;margin-top:12px;
+  color:#ffd27a;font-weight:700;
 }
-button:hover{filter:brightness(1.1)}
-.secondary{background:#30445e;color:white}
-.modal{
- display:none;position:fixed;inset:0;
- background:#000b;z-index:5;
- align-items:center;justify-content:center;padding:15px;
-}
-.modalbox{
- background:#1c2b40;padding:25px;border-radius:15px;
- width:100%;max-width:420px;
-}
-.modalbox h2{color:#39e783}
-input{
- width:100%;padding:14px;border:0;border-radius:8px;
- font-size:17px;margin:12px 0;
-}
-.hint{color:#aab8ca;font-size:13px}
-#usedCount{color:#aab8ca;font-size:13px}
-@media(max-width:550px){
- .category{font-size:10px;min-height:85px;padding:4px}
- .cell{min-height:85px;font-size:36px}
- h1{font-size:27px}
+.small{font-size:.82rem;color:var(--muted);line-height:1.5}
+details{margin-top:16px}
+summary{cursor:pointer;color:var(--green);font-weight:700}
+@media(max-width:560px){
+  body{padding:14px 8px}
+  .panel{padding:12px}
+  .category{min-height:72px;padding:5px}
+  .cell{min-height:82px;padding:4px}
+  .corner{min-height:72px;font-size:.65rem}
+  .cell .mark{font-size:1.6rem}
+  .cell .answer{font-size:.65rem}
 }
 </style>
 </head>
 <body>
-
+<main>
 <header>
-<h1>⚽ FC TIC-TAC-TOE</h1>
-<p class="subtitle">Le morpion ultime du football</p>
+  <h1>FC <span>TIC-TAC-TOE</span></h1>
+  <div class="subtitle">Le morpion des passionnés de football ⚽</div>
 </header>
 
-<div class="container">
+<section class="panel">
+  <div class="topline">
+    <div>
+      <label for="difficulty">Niveau de difficulté</label><br>
+      <select id="difficulty">
+        <option value="easy">FACILE</option>
+        <option value="medium" selected>MOYEN</option>
+        <option value="hard">DIFFICILE</option>
+      </select>
+    </div>
+    <button id="newGame">↻ Nouvelle partie</button>
+  </div>
 
-<div class="score">
- <div>JOUEUR 1 <strong class="o" id="score1">0</strong></div>
- <div>JOUEUR 2 <strong class="x" id="score2">0</strong></div>
-</div>
+  <div class="info">
+    <div class="player p1 active" id="player1">
+      JOUEUR 1 <strong>O</strong>
+      <span id="score1">0 victoire</span>
+    </div>
+    <div class="player p2" id="player2">
+      JOUEUR 2 <strong>X</strong>
+      <span id="score2">0 victoire</span>
+    </div>
+  </div>
 
-<div id="turn">Au tour du joueur 1 (O)</div>
+  <div id="status">Au joueur 1 de commencer !</div>
+  <div class="board" id="board"></div>
+  <div id="message"></div>
+  <div class="legend">Clique sur une case, puis saisis le nom d'un joueur qui correspond aux deux critères.</div>
+  <div class="actions">
+    <button class="secondary" id="rules">Comment jouer ?</button>
+    <button class="secondary" id="resetScores">Remettre les scores à zéro</button>
+  </div>
+</section>
 
-<div class="board" id="board"></div>
-
-<div id="message">Choisis une case et trouve un joueur !</div>
-<div id="usedCount">Joueurs utilisés : 0 / 9</div>
-
-<button onclick="newGame()">🔄 Nouvelle partie</button>
-<button class="secondary" onclick="resetScores()">Remettre les scores à zéro</button>
-
-</div>
-
-<div class="modal" id="modal">
- <div class="modalbox">
-  <h2>⚽ Trouve un joueur</h2>
-  <p id="question"></p>
-  <input id="answer" placeholder="Nom du footballeur..." autocomplete="off">
-  <p class="hint">Les accents et les majuscules ne comptent pas.</p>
-  <button onclick="validate()">Valider</button>
-  <button class="secondary" onclick="closeModal()">Annuler</button>
-  <p id="feedback"></p>
- </div>
-</div>
+<section class="panel small">
+  <strong>À savoir :</strong> les réponses sont vérifiées avec la base intégrée au jeu.
+  Les catégories et les joueurs disponibles dépendent donc des informations enregistrées.
+  Les homonymes et les périodes de transfert peuvent nécessiter des vérifications supplémentaires.
+  <details>
+    <summary>Règles du jeu</summary>
+    <p>Chaque case correspond au croisement d'une catégorie de ligne et d'une catégorie de colonne.</p>
+    <p>Il faut trouver un joueur qui correspond aux deux critères. Une bonne réponse place le symbole du joueur dont c'est le tour. Une mauvaise réponse ne fait pas perdre le tour.</p>
+    <p>Un joueur déjà utilisé ne peut pas être proposé une deuxième fois dans la même partie. Le premier à aligner trois symboles gagne.</p>
+  </details>
+</section>
+</main>
 
 <script>
+"use strict";
 
-// =====================================
-// BASE DE DONNÉES DES JOUEURS
-// =====================================
-
-// Chaque joueur possède des catégories.
-// Ajoute des joueurs en respectant ce modèle.
-
+/*
+  BASE DE JOUEURS
+  Chaque joueur possède des clubs, sélections, trophées, championnats,
+  entraîneurs, une taille et des coéquipiers.
+  Les catégories sont créées à partir de ces données.
+*/
 const players = [
- {n:"Lionel Messi",a:["messi","leo messi"],t:["psg","barca","argentine","champions","ballondor","playedDiMaria","playedHakimi","playedNeymar","playedMbappe","playedAguero","laliga","worldcup"]},
- {n:"Kylian Mbappé",a:["mbappe","kyky"],t:["psg","real","france","worldcup","playedMessi","playedNeymar","ligue1","champions","playedDiMaria","playedHakimi"]},
- {n:"Ángel Di María",a:["di maria","angel di maria"],t:["psg","argentine","worldcup","playedMessi","playedNeymar","playedMbappe","champions","ligue1","benfica"]},
- {n:"Achraf Hakimi",a:["hakimi","achraf"],t:["psg","maroc","playedMessi","playedMbappe","playedNeymar","ligue1","inter","real"]},
- {n:"Neymar",a:["neymar jr"],t:["psg","barca","brazil","playedMessi","playedMbappe","playedDiMaria","champions","ligue1","laliga","playedAguero"]},
- {n:"Cristiano Ronaldo",a:["cr7","ronaldo"],t:["real","juventus","portugal","playedBenzema","playedRooney","champions","ballondor","premier","worldcup"]},
- {n:"Karim Benzema",a:["benzema","kb9"],t:["real","france","playedRonaldo","champions","ballondor","laliga","ligue1"]},
- {n:"Luka Modric",a:["modric"],t:["real","croatia","playedRonaldo","champions","ballondor","laliga"]},
- {n:"Sergio Ramos",a:["ramos"],t:["psg","real","spain","champions","laliga","ligue1"]},
- {n:"Ousmane Dembélé",a:["dembele","ousmane"],t:["psg","barca","france","playedMessi","playedNeymar","playedMbappe","champions","ligue1","worldcup"]},
- {n:"Luis Suárez",a:["suarez"],t:["barca","uruguay","playedMessi","playedNeymar","laliga","champions","worldcup"]},
- {n:"Andrés Iniesta",a:["iniesta"],t:["barca","spain","champions","laliga","worldcup"]},
- {n:"Xavi",a:["xavi hernandez"],t:["barca","spain","champions","laliga","worldcup"]},
- {n:"Gerard Piqué",a:["pique"],t:["barca","spain","champions","laliga","worldcup"]},
- {n:"Sergio Busquets",a:["busquets"],t:["barca","spain","playedMessi","champions","laliga","worldcup"]},
- {n:"Erling Haaland",a:["haaland"],t:["city","norway","premier","champions","playedAguero"]},
- {n:"Kevin De Bruyne",a:["de bruyne","kdb"],t:["city","belgium","premier","champions","playedAguero"]},
- {n:"Sergio Agüero",a:["aguero","kun aguero"],t:["city","argentine","premier","playedMessi","champions"]},
- {n:"Phil Foden",a:["foden"],t:["city","england","premier","champions"]},
- {n:"Vincent Kompany",a:["kompany"],t:["city","belgium","premier"]},
- {n:"Thierry Henry",a:["henry","titi"],t:["arsenal","france","barca","premier","champions","worldcup"]},
- {n:"Mesut Özil",a:["ozil"],t:["arsenal","germany","real","premier","worldcup"]},
- {n:"Alexis Sánchez",a:["alexis"],t:["arsenal","chile","premier","inter"]},
- {n:"Bukayo Saka",a:["saka"],t:["arsenal","england","premier"]},
- {n:"Cesc Fàbregas",a:["fabregas","cesc"],t:["arsenal","spain","barca","premier","laliga","worldcup"]},
- {n:"Robert Lewandowski",a:["lewandowski","lewy"],t:["bayern","barca","poland","champions","laliga","bundesliga"]},
- {n:"Thomas Müller",a:["muller"],t:["bayern","germany","champions","bundesliga","worldcup"]},
- {n:"Manuel Neuer",a:["neuer"],t:["bayern","germany","champions","bundesliga","worldcup"]},
- {n:"Harry Kane",a:["kane"],t:["bayern","england","premier","bundesliga"]},
- {n:"Arjen Robben",a:["robben"],t:["bayern","netherlands","champions","bundesliga"]},
- {n:"Zlatan Ibrahimović",a:["ibrahimovic","zlatan"],t:["psg","sweden","barca","ligue1","champions","seriea"]},
- {n:"Edinson Cavani",a:["cavani"],t:["psg","uruguay","ligue1","premier"]},
- {n:"Marco Verratti",a:["verratti"],t:["psg","italy","ligue1","champions"]},
- {n:"Thiago Silva",a:["thiago silva"],t:["psg","brazil","chelsea","ligue1","premier","champions"]},
- {n:"Ronaldinho",a:["ronaldinho"],t:["psg","barca","brazil","ligue1","laliga","ballondor","champions"]},
- {n:"David Beckham",a:["beckham"],t:["psg","real","england","premier","champions"]},
- {n:"Wayne Rooney",a:["rooney"],t:["manutd","england","premier","champions","playedRonaldo"]},
- {n:"Paul Pogba",a:["pogba"],t:["juventus","france","manutd","seriea","premier","worldcup"]},
- {n:"Gianluigi Buffon",a:["buffon"],t:["juventus","italy","seriea","worldcup"]},
- {n:"Andrea Pirlo",a:["pirlo"],t:["juventus","italy","seriea","worldcup","champions"]},
- {n:"Didier Drogba",a:["drogba"],t:["chelsea","ivory","premier","champions"]},
- {n:"Eden Hazard",a:["hazard"],t:["chelsea","belgium","real","premier","laliga"]},
- {n:"Frank Lampard",a:["lampard"],t:["chelsea","england","premier","champions"]},
- {n:"Mohamed Salah",a:["salah"],t:["liverpool","egypt","premier","champions"]},
- {n:"Sadio Mané",a:["mane"],t:["liverpool","senegal","bayern","premier","bundesliga","afcon"]},
- {n:"Virgil van Dijk",a:["van dijk"],t:["liverpool","netherlands","premier","champions"]},
- {n:"Steven Gerrard",a:["gerrard"],t:["liverpool","england","premier","champions"]},
- {n:"Fabio Cannavaro",a:["cannavaro"],t:["italy","real","juventus","worldcup","ballondor"]},
- {n:"Ronaldo Nazário",a:["ronaldo nazario","r9"],t:["brazil","real","inter","barca","worldcup","ballondor","laliga"]},
- {n:"Kaká",a:["kaka"],t:["brazil","real","milan","champions","ballondor"]},
- {n:"Samuel Eto'o",a:["etoo"],t:["cameroon","barca","inter","champions","laliga","seriea"]},
- {n:"Yaya Touré",a:["yaya toure"],t:["ivory","city","barca","premier","champions"]},
- {n:"Riyad Mahrez",a:["mahrez"],t:["algeria","city","premier","champions"]},
- {n:"Jude Bellingham",a:["bellingham"],t:["real","england","laliga","champions"]},
- {n:"Rodri",a:["rodrigo hernandez"],t:["city","spain","premier","champions","worldcup"]},
- {n:"Antoine Griezmann",a:["griezmann"],t:["france","atletico","barca","laliga","worldcup"]},
- {n:"Zinédine Zidane",a:["zidane","zizou"],t:["france","real","juventus","worldcup","champions","ballondor","seriea","laliga"]},
- {n:"Patrick Vieira",a:["vieira"],t:["arsenal","france","inter","premier","seriea"]},
- {n:"Samuel Umtiti",a:["umtiti"],t:["barca","france","worldcup","laliga"]},
- {n:"Achraf Hakimi",a:["achraf"],t:["psg","maroc","real","inter","ligue1","seriea"]}
+ {n:"Lionel Messi",a:["Messi","Leo Messi"],h:170,
+  c:["FC Barcelone","Paris Saint-Germain","Inter Miami"],
+  nt:["Argentine"],t:["Ballon d'Or","Coupe du monde","Copa América","Ligue des champions"],
+  l:["Liga","Ligue 1","MLS"],co:["Pep Guardiola","Luis Enrique"],
+  mates:["Neymar","Luis Suárez","Kylian Mbappé","Ángel Di María","Sergio Ramos","Andrés Iniesta","Xavi","Gerard Piqué","Sergio Busquets"]},
+
+ {n:"Cristiano Ronaldo",a:["CR7","Ronaldo"],h:187,
+  c:["Manchester United","Real Madrid","Juventus","Al-Nassr","Sporting CP"],
+  nt:["Portugal"],t:["Ballon d'Or","Euro","Ligue des champions","Ligue des nations"],
+  l:["Premier League","Liga","Serie A","Saudi Pro League"],
+  co:["Sir Alex Ferguson","Carlo Ancelotti","Zinédine Zidane"],
+  mates:["Karim Benzema","Luka Modrić","Sergio Ramos","Gareth Bale","Wayne Rooney"]},
+
+ {n:"Kylian Mbappé",a:["Mbappe"],h:178,
+  c:["AS Monaco","Paris Saint-Germain","Real Madrid"],
+  nt:["France"],t:["Coupe du monde","Ligue des nations","Ligue 1"],
+  l:["Ligue 1","Liga"],co:["Didier Deschamps","Luis Enrique"],
+  mates:["Lionel Messi","Neymar","Achraf Hakimi","Ángel Di María","Sergio Ramos"]},
+
+ {n:"Neymar",a:["Neymar Jr"],h:175,
+  c:["FC Barcelone","Paris Saint-Germain","Al-Hilal","Santos"],
+  nt:["Brésil"],t:["Ligue des champions","Jeux olympiques"],
+  l:["Liga","Ligue 1","Saudi Pro League","Brasileirão"],
+  co:["Luis Enrique"],mates:["Lionel Messi","Luis Suárez","Kylian Mbappé","Dani Alves"]},
+
+ {n:"Ángel Di María",a:["Di Maria"],h:180,
+  c:["Real Madrid","Manchester United","Paris Saint-Germain","Juventus","Benfica"],
+  nt:["Argentine"],t:["Coupe du monde","Copa América","Ligue des champions"],
+  l:["Liga","Premier League","Ligue 1","Serie A","Primeira Liga"],
+  co:["Carlo Ancelotti"],mates:["Lionel Messi","Kylian Mbappé","Neymar","Cristiano Ronaldo"]},
+
+ {n:"Achraf Hakimi",a:["Hakimi"],h:181,
+  c:["Real Madrid","Borussia Dortmund","Inter Milan","Paris Saint-Germain"],
+  nt:["Maroc"],t:["Ligue 1","Serie A","Bundesliga"],
+  l:["Liga","Bundesliga","Serie A","Ligue 1"],
+  co:["Thomas Tuchel"],mates:["Lionel Messi","Kylian Mbappé","Neymar","Sergio Ramos"]},
+
+ {n:"George Weah",a:["Weah"],h:184,
+  c:["Paris Saint-Germain","AC Milan","Chelsea","AS Monaco"],
+  nt:["Liberia"],t:["Ballon d'Or","Joueur africain de l'année"],
+  l:["Ligue 1","Serie A","Premier League"],
+  co:["Carlo Ancelotti"],mates:["Ronaldinho"]},
+
+ {n:"Karim Benzema",a:["Benzema"],h:185,
+  c:["Real Madrid","Al-Ittihad","Olympique Lyonnais"],
+  nt:["France"],t:["Ballon d'Or","Ligue des champions","Liga"],
+  l:["Liga","Saudi Pro League","Ligue 1"],
+  co:["Carlo Ancelotti","Zinédine Zidane"],
+  mates:["Cristiano Ronaldo","Luka Modrić","Sergio Ramos","Gareth Bale"]},
+
+ {n:"Luka Modrić",a:["Modric"],h:172,
+  c:["Real Madrid","AC Milan","Tottenham Hotspur"],
+  nt:["Croatie"],t:["Ballon d'Or","Ligue des champions","Liga"],
+  l:["Liga","Serie A","Premier League"],
+  co:["Carlo Ancelotti","Zinédine Zidane"],
+  mates:["Cristiano Ronaldo","Karim Benzema","Sergio Ramos","Gareth Bale"]},
+
+ {n:"Sergio Ramos",a:["Ramos"],h:184,
+  c:["Real Madrid","Paris Saint-Germain","Séville FC","CF Monterrey"],
+  nt:["Espagne"],t:["Coupe du monde","Euro","Ligue des champions","Liga"],
+  l:["Liga","Ligue 1","Liga MX"],
+  co:["Zinédine Zidane","Luis Enrique"],
+  mates:["Cristiano Ronaldo","Karim Benzema","Luka Modrić","Lionel Messi","Kylian Mbappé"]},
+
+ {n:"Luis Suárez",a:["Suarez"],h:182,
+  c:["FC Barcelone","Atlético de Madrid","Liverpool","Inter Miami"],
+  nt:["Uruguay"],t:["Copa América","Ligue des champions","Liga"],
+  l:["Liga","Premier League","MLS"],
+  co:["Luis Enrique"],mates:["Lionel Messi","Neymar","Andrés Iniesta","Xavi"]},
+
+ {n:"Andrés Iniesta",a:["Iniesta"],h:171,
+  c:["FC Barcelone","Vissel Kobe"],
+  nt:["Espagne"],t:["Coupe du monde","Euro","Ligue des champions","Liga"],
+  l:["Liga","J1 League"],co:["Pep Guardiola","Luis Enrique"],
+  mates:["Lionel Messi","Xavi","Gerard Piqué","Sergio Busquets"]},
+
+ {n:"Xavi",a:["Xavi Hernandez","Xavi Hernández"],h:170,
+  c:["FC Barcelone","Al-Sadd"],nt:["Espagne"],
+  t:["Coupe du monde","Euro","Ligue des champions","Liga"],
+  l:["Liga","Qatar Stars League"],co:["Pep Guardiola"],
+  mates:["Lionel Messi","Andrés Iniesta","Gerard Piqué","Sergio Busquets"]},
+
+ {n:"Gerard Piqué",a:["Pique"],h:194,
+  c:["FC Barcelone","Manchester United"],nt:["Espagne"],
+  t:["Coupe du monde","Euro","Ligue des champions","Liga"],
+  l:["Liga","Premier League"],co:["Pep Guardiola","Luis Enrique"],
+  mates:["Lionel Messi","Andrés Iniesta","Xavi","Sergio Busquets"]},
+
+ {n:"Sergio Busquets",a:["Busquets"],h:189,
+  c:["FC Barcelone","Inter Miami"],nt:["Espagne"],
+  t:["Coupe du monde","Euro","Ligue des champions","Liga"],
+  l:["Liga","MLS"],co:["Pep Guardiola","Luis Enrique"],
+  mates:["Lionel Messi","Andrés Iniesta","Xavi","Gerard Piqué"]},
+
+ {n:"Erling Haaland",a:["Haaland"],h:195,
+  c:["Manchester City","Borussia Dortmund","RB Salzbourg"],
+  nt:["Norvège"],t:["Ligue des champions","Premier League"],
+  l:["Premier League","Bundesliga","Bundesliga autrichienne"],
+  co:["Pep Guardiola"],mates:["Kevin De Bruyne","Phil Foden"]},
+
+ {n:"Kevin De Bruyne",a:["De Bruyne","KDB"],h:181,
+  c:["Manchester City","Chelsea","Wolfsburg"],
+  nt:["Belgique"],t:["Ligue des champions","Premier League"],
+  l:["Premier League","Bundesliga"],co:["Pep Guardiola"],
+  mates:["Erling Haaland","Phil Foden"]},
+
+ {n:"Phil Foden",a:["Foden"],h:171,
+  c:["Manchester City"],nt:["Angleterre"],
+  t:["Ligue des champions","Premier League"],
+  l:["Premier League"],co:["Pep Guardiola"],
+  mates:["Erling Haaland","Kevin De Bruyne"]},
+
+ {n:"Sadio Mané",a:["Mane"],h:174,
+  c:["Liverpool","Bayern Munich","Al-Nassr","Southampton"],
+  nt:["Sénégal"],t:["Coupe d'Afrique des nations","Ligue des champions","Premier League"],
+  l:["Premier League","Bundesliga","Saudi Pro League"],
+  co:["Jürgen Klopp"],mates:["Mohamed Salah","Virgil van Dijk"]},
+
+ {n:"Mohamed Salah",a:["Salah","Mo Salah"],h:175,
+  c:["Liverpool","Chelsea","AS Roma"],
+  nt:["Égypte"],t:["Ligue des champions","Premier League"],
+  l:["Premier League","Serie A"],co:["Jürgen Klopp"],
+  mates:["Sadio Mané","Virgil van Dijk"]},
+
+ {n:"Virgil van Dijk",a:["Van Dijk"],h:195,
+  c:["Liverpool","Southampton","Celtic"],
+  nt:["Pays-Bas"],t:["Ligue des champions","Premier League"],
+  l:["Premier League","Scottish Premiership"],co:["Jürgen Klopp"],
+  mates:["Mohamed Salah","Sadio Mané"]},
+
+ {n:"Wayne Rooney",a:["Rooney"],h:176,
+  c:["Manchester United","Everton"],nt:["Angleterre"],
+  t:["Ligue des champions","Premier League"],
+  l:["Premier League"],co:["Sir Alex Ferguson"],
+  mates:["Cristiano Ronaldo"]},
+
+ {n:"Thierry Henry",a:["Henry"],h:188,
+  c:["Arsenal","FC Barcelone","Juventus","New York Red Bulls"],
+  nt:["France"],t:["Coupe du monde","Euro","Ligue des champions","Premier League"],
+  l:["Premier League","Liga","Serie A","MLS"],
+  co:["Arsène Wenger","Pep Guardiola"],mates:["Cesc Fàbregas"]},
+
+ {n:"Cesc Fàbregas",a:["Fabregas"],h:179,
+  c:["Arsenal","FC Barcelone","Chelsea","AS Monaco"],
+  nt:["Espagne"],t:["Coupe du monde","Euro","Premier League","Liga"],
+  l:["Premier League","Liga","Serie A","Ligue 1"],
+  co:["Arsène Wenger","Pep Guardiola"],mates:["Thierry Henry"]},
+
+ {n:"Zinédine Zidane",a:["Zidane"],h:185,
+  c:["Real Madrid","Juventus","Girondins de Bordeaux"],
+  nt:["France"],t:["Coupe du monde","Euro","Ligue des champions","Serie A"],
+  l:["Liga","Serie A","Ligue 1"],co:["Marcello Lippi"],
+  mates:["David Beckham"]},
+
+ {n:"David Beckham",a:["Beckham"],h:183,
+  c:["Manchester United","Real Madrid","Paris Saint-Germain","LA Galaxy"],
+  nt:["Angleterre"],t:["Ligue des champions","Premier League","Liga","Ligue 1"],
+  l:["Premier League","Liga","Ligue 1","MLS"],
+  co:["Sir Alex Ferguson","Carlo Ancelotti"],mates:["Zinédine Zidane"]},
+
+ {n:"Ronaldinho",a:["Ronaldinho Gaucho","Ronaldinho Gaúcho"],h:182,
+  c:["FC Barcelone","AC Milan","Paris Saint-Germain","AC Milan"],
+  nt:["Brésil"],t:["Ballon d'Or","Coupe du monde","Ligue des champions"],
+  l:["Liga","Serie A","Ligue 1"],co:["Frank Rijkaard"],
+  mates:["George Weah"]},
+
+ {n:"Gianluigi Buffon",a:["Buffon"],h:192,
+  c:["Juventus","Paris Saint-Germain","Parme"],
+  nt:["Italie"],t:["Coupe du monde","Serie A","Ligue 1"],
+  l:["Serie A","Ligue 1"],co:["Marcello Lippi"],
+  mates:["Andrea Pirlo"]},
+
+ {n:"Andrea Pirlo",a:["Pirlo"],h:177,
+  c:["AC Milan","Juventus","Inter Milan"],nt:["Italie"],
+  t:["Coupe du monde","Ligue des champions","Serie A"],
+  l:["Serie A"],co:["Carlo Ancelotti"],
+  mates:["Gianluigi Buffon"]},
+
+ {n:"Didier Drogba",a:["Drogba"],h:189,
+  c:["Chelsea","Olympique de Marseille","Galatasaray"],
+  nt:["Côte d'Ivoire"],t:["Ligue des champions","Premier League"],
+  l:["Premier League","Ligue 1","Süper Lig"],
+  co:["José Mourinho"],mates:["Frank Lampard"]},
+
+ {n:"Frank Lampard",a:["Lampard"],h:184,
+  c:["Chelsea","Manchester City","West Ham"],
+  nt:["Angleterre"],t:["Ligue des champions","Premier League"],
+  l:["Premier League"],co:["José Mourinho"],
+  mates:["Didier Drogba"]},
+
+ {n:"Eden Hazard",a:["Hazard"],h:175,
+  c:["Chelsea","Real Madrid","Lille OSC"],
+  nt:["Belgique"],t:["Premier League","Ligue 1","Liga"],
+  l:["Premier League","Liga","Ligue 1"],co:["José Mourinho"],
+  mates:["Thibaut Courtois"]},
+
+ {n:"Thibaut Courtois",a:["Courtois"],h:200,
+  c:["Chelsea","Real Madrid","Atlético de Madrid"],
+  nt:["Belgique"],t:["Ligue des champions","Liga"],
+  l:["Premier League","Liga"],co:["Carlo Ancelotti"],
+  mates:["Eden Hazard"]},
+
+ {n:"Robert Lewandowski",a:["Lewandowski"],h:185,
+  c:["Bayern Munich","FC Barcelone","Borussia Dortmund"],
+  nt:["Pologne"],t:["Ligue des champions","Bundesliga","Liga"],
+  l:["Bundesliga","Liga"],co:["Pep Guardiola"],
+  mates:["Thomas Müller","Manuel Neuer"]},
+
+ {n:"Thomas Müller",a:["Muller"],h:185,
+  c:["Bayern Munich"],nt:["Allemagne"],
+  t:["Coupe du monde","Ligue des champions","Bundesliga"],
+  l:["Bundesliga"],co:["Pep Guardiola"],
+  mates:["Robert Lewandowski","Manuel Neuer"]},
+
+ {n:"Manuel Neuer",a:["Neuer"],h:193,
+  c:["Bayern Munich","Schalke 04"],nt:["Allemagne"],
+  t:["Coupe du monde","Ligue des champions","Bundesliga"],
+  l:["Bundesliga"],co:["Pep Guardiola"],
+  mates:["Robert Lewandowski","Thomas Müller"]},
+
+ {n:"Harry Kane",a:["Kane"],h:188,
+  c:["Bayern Munich","Tottenham Hotspur"],nt:["Angleterre"],
+  t:["Bundesliga"],l:["Bundesliga","Premier League"],
+  co:["Thomas Tuchel"],mates:[]},
+
+ {n:"Jude Bellingham",a:["Bellingham"],h:186,
+  c:["Real Madrid","Borussia Dortmund","Birmingham City"],
+  nt:["Angleterre"],t:["Liga","Ligue des champions"],
+  l:["Liga","Bundesliga","Championship"],
+  co:["Carlo Ancelotti"],mates:["Vinícius Júnior"]},
+
+ {n:"Vinícius Júnior",a:["Vinicius","Vini Jr"],h:176,
+  c:["Real Madrid"],nt:["Brésil"],
+  t:["Liga","Ligue des champions"],
+  l:["Liga"],co:["Carlo Ancelotti"],
+  mates:["Jude Bellingham"]},
+
+ {n:"Antoine Griezmann",a:["Griezmann"],h:176,
+  c:["Atlético de Madrid","FC Barcelone","Real Sociedad"],
+  nt:["France"],t:["Coupe du monde","Ligue des nations"],
+  l:["Liga"],co:["Diego Simeone"],
+  mates:["Ousmane Dembélé"]},
+
+ {n:"Ousmane Dembélé",a:["Dembele"],h:178,
+  c:["FC Barcelone","Borussia Dortmund","Paris Saint-Germain"],
+  nt:["France"],t:["Coupe du monde","Ligue 1","Liga"],
+  l:["Liga","Bundesliga","Ligue 1"],co:["Luis Enrique"],
+  mates:["Antoine Griezmann","Kylian Mbappé"]},
+
+ {n:"Olivier Giroud",a:["Giroud"],h:193,
+  c:["Arsenal","Chelsea","AC Milan","Los Angeles FC"],
+  nt:["France"],t:["Coupe du monde","Ligue des champions","Serie A"],
+  l:["Premier League","Serie A","MLS"],co:["Didier Deschamps"],
+  mates:["Kylian Mbappé"]},
+
+ {n:"Paul Pogba",a:["Pogba"],h:191,
+  c:["Manchester United","Juventus"],nt:["France"],
+  t:["Coupe du monde","Europa League","Serie A"],
+  l:["Premier League","Serie A"],co:["José Mourinho"],
+  mates:["Cristiano Ronaldo"]},
+
+ {n:"N'Golo Kanté",a:["Kante"],h:168,
+  c:["Chelsea","Leicester City","Al-Ittihad"],
+  nt:["France"],t:["Coupe du monde","Ligue des champions","Premier League"],
+  l:["Premier League","Saudi Pro League"],co:["Antonio Conte"],
+  mates:["Olivier Giroud"]},
+
+ {n:"Riyad Mahrez",a:["Mahrez"],h:179,
+  c:["Manchester City","Leicester City","Al-Ahli"],
+  nt:["Algérie"],t:["Coupe d'Afrique des nations","Ligue des champions","Premier League"],
+  l:["Premier League","Saudi Pro League"],co:["Pep Guardiola"],
+  mates:["Kevin De Bruyne"]},
+
+ {n:"Yaya Touré",a:["Yaya Toure"],h:188,
+  c:["Manchester City","FC Barcelone","AS Monaco"],
+  nt:["Côte d'Ivoire"],t:["Ligue des champions","Premier League"],
+  l:["Premier League","Liga","Ligue 1"],co:["Pep Guardiola"],
+  mates:["Lionel Messi"]},
+
+ {n:"Samuel Eto'o",a:["Eto'o","Etoo"],h:180,
+  c:["FC Barcelone","Inter Milan","Chelsea"],
+  nt:["Cameroun"],t:["Ligue des champions","Serie A","Liga"],
+  l:["Liga","Serie A","Premier League"],co:["José Mourinho","Pep Guardiola"],
+  mates:["Lionel Messi"]},
+
+ {n:"Zlatan Ibrahimović",a:["Ibrahimovic","Ibra"],h:195,
+  c:["Paris Saint-Germain","AC Milan","Inter Milan","FC Barcelone","Manchester United","Juventus"],
+  nt:["Suède"],t:["Ligue 1","Serie A","Liga","Ligue des champions"],
+  l:["Ligue 1","Serie A","Liga","Premier League"],
+  co:["José Mourinho","Pep Guardiola"],mates:["Lionel Messi"]},
+
+ {n:"Marco Verratti",a:["Verratti"],h:165,
+  c:["Paris Saint-Germain","Al-Arabi"],nt:["Italie"],
+  t:["Ligue 1"],l:["Ligue 1","Qatar Stars League"],
+  co:["Carlo Ancelotti"],mates:["Neymar","Kylian Mbappé"]},
+
+ {n:"Thiago Silva",a:["Thiago Silva"],h:183,
+  c:["Paris Saint-Germain","Chelsea","AC Milan"],
+  nt:["Brésil"],t:["Ligue des champions","Ligue 1","Premier League"],
+  l:["Ligue 1","Premier League","Serie A"],
+  co:["Thomas Tuchel"],mates:["Neymar"]},
+
+ {n:"Álvaro Morata",a:["Morata"],h:189,
+  c:["Real Madrid","Juventus","Chelsea","Atlético de Madrid","AC Milan"],
+  nt:["Espagne"],t:["Euro","Serie A","Liga"],
+  l:["Liga","Serie A","Premier League"],co:["Carlo Ancelotti"],
+  mates:["Cristiano Ronaldo"]},
+
+ {n:"Sergio Agüero",a:["Aguero","Kun Aguero"],h:173,
+  c:["Manchester City","Atlético de Madrid","FC Barcelone"],
+  nt:["Argentine"],t:["Copa América","Premier League","Liga"],
+  l:["Premier League","Liga"],co:["Pep Guardiola"],
+  mates:["Lionel Messi"]},
+
+ {n:"David Villa",a:["Villa"],h:175,
+  c:["FC Barcelone","Atlético de Madrid","Valence CF"],
+  nt:["Espagne"],t:["Coupe du monde","Euro","Ligue des champions","Liga"],
+  l:["Liga"],co:["Luis Enrique"],
+  mates:["Lionel Messi","Andrés Iniesta","Xavi"]},
+
+ {n:"Mesut Özil",a:["Ozil"],h:180,
+  c:["Real Madrid","Arsenal","Fenerbahçe"],nt:["Allemagne"],
+  t:["Coupe du monde","Liga","Premier League"],
+  l:["Liga","Premier League","Süper Lig"],
+  co:["José Mourinho"],mates:["Cristiano Ronaldo"]},
+
+ {n:"Alexis Sánchez",a:["Alexis Sanchez"],h:169,
+  c:["FC Barcelone","Arsenal","Manchester United","Inter Milan"],
+  nt:["Chili"],t:["Copa América","Serie A"],
+  l:["Liga","Premier League","Serie A"],
+  co:["Arsène Wenger"],mates:["Lionel Messi"]},
+
+ {n:"Santi Cazorla",a:["Cazorla"],h:168,
+  c:["Arsenal","Villarreal","Málaga"],nt:["Espagne"],
+  t:["Euro"],l:["Premier League","Liga"],co:["Arsène Wenger"],
+  mates:["Alexis Sánchez"]},
+
+ {n:"Lorenzo Insigne",a:["Insigne"],h:163,
+  c:["Napoli","Toronto FC"],nt:["Italie"],
+  t:["Euro"],l:["Serie A","MLS"],co:["Maurizio Sarri"],
+  mates:[]}
 ];
 
-// =====================================
-// CATÉGORIES
-// =====================================
+const difficulty = document.getElementById("difficulty");
+const boardElement = document.getElementById("board");
+const statusElement = document.getElementById("status");
+const messageElement = document.getElementById("message");
 
-const categories = [
- {id:"psg",name:"A joué au PSG",group:"club"},
- {id:"real",name:"A joué au Real Madrid",group:"club"},
- {id:"barca",name:"A joué au FC Barcelone",group:"club"},
- {id:"city",name:"A joué à Manchester City",group:"club"},
- {id:"arsenal",name:"A joué à Arsenal",group:"club"},
- {id:"bayern",name:"A joué au Bayern Munich",group:"club"},
- {id:"juventus",name:"A joué à la Juventus",group:"club"},
- {id:"liverpool",name:"A joué à Liverpool",group:"club"},
- {id:"inter",name:"A joué à l'Inter Milan",group:"club"},
- {id:"chelsea",name:"A joué à Chelsea",group:"club"},
- {id:"manutd",name:"A joué à Manchester United",group:"club"},
- {id:"milan",name:"A joué à l'AC Milan",group:"club"},
- {id:"atletico",name:"A joué à l'Atlético",group:"club"},
+let rows = [];
+let cols = [];
+let board = Array(9).fill(null);
+let usedPlayers = new Set();
+let currentPlayer = 1;
+let finished = false;
+let scores = [0,0];
+let winningCells = [];
 
- {id:"france",name:"International français",group:"nation"},
- {id:"argentine",name:"International argentin",group:"nation"},
- {id:"brazil",name:"International brésilien",group:"nation"},
- {id:"portugal",name:"International portugais",group:"nation"},
- {id:"spain",name:"International espagnol",group:"nation"},
- {id:"england",name:"International anglais",group:"nation"},
- {id:"germany",name:"International allemand",group:"nation"},
- {id:"italy",name:"International italien",group:"nation"},
- {id:"maroc",name:"International marocain",group:"nation"},
- {id:"uruguay",name:"International uruguayen",group:"nation"},
- {id:"netherlands",name:"International néerlandais",group:"nation"},
- {id:"ivory",name:"International ivoirien",group:"nation"},
- {id:"senegal",name:"International sénégalais",group:"nation"},
- {id:"norway",name:"International norvégien",group:"nation"},
- {id:"croatia",name:"International croate",group:"nation"},
-
- {id:"worldcup",name:"A gagné la Coupe du monde",group:"trophy"},
- {id:"champions",name:"A gagné la Ligue des champions",group:"trophy"},
- {id:"ballondor",name:"A gagné le Ballon d'Or",group:"trophy"},
- {id:"afcon",name:"A gagné la CAN",group:"trophy"},
-
- {id:"playedMessi",name:"A joué avec Messi",group:"teammate"},
- {id:"playedRonaldo",name:"A joué avec Cristiano Ronaldo",group:"teammate"},
- {id:"playedNeymar",name:"A joué avec Neymar",group:"teammate"},
- {id:"playedMbappe",name:"A joué avec Mbappé",group:"teammate"},
- {id:"playedDiMaria",name:"A joué avec Di María",group:"teammate"},
- {id:"playedHakimi",name:"A joué avec Hakimi",group:"teammate"},
- {id:"playedAguero",name:"A joué avec Agüero",group:"teammate"},
- {id:"playedBenzema",name:"A joué avec Benzema",group:"teammate"},
- {id:"playedRooney",name:"A joué avec Rooney",group:"teammate"},
-
- {id:"premier",name:"A joué en Premier League",group:"league"},
- {id:"laliga",name:"A joué en Liga",group:"league"},
- {id:"seriea",name:"A joué en Serie A",group:"league"},
- {id:"ligue1",name:"A joué en Ligue 1",group:"league"},
- {id:"bundesliga",name:"A joué en Bundesliga",group:"league"}
-];
-
-// =====================================
-// LOGIQUE DU JEU
-// =====================================
-
-let board=Array(9).fill(null);
-let currentPlayer=1;
-let selectedCell=null;
-let usedPlayers=[];
-let scores=[0,0];
-let finished=false;
-let currentRows=[];
-let currentCols=[];
-
-const boardElement=document.getElementById("board");
-
-function shuffle(array){
- return [...array].sort(()=>Math.random()-.5);
+function normalize(value){
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g,"");
 }
 
-function hasTag(player,tag){
- return player.t.includes(tag);
+function allValues(key){
+  return [...new Set(players.flatMap(p => p[key] || []))];
 }
 
-function getCandidates(row,col){
- return players.filter(p=>hasTag(p,row.id)&&hasTag(p,col.id));
+function category(id,label,test,type){
+  return {id,label,test,type};
 }
 
 function makeCategories(){
- const groupsA=categories.filter(c=>
-   ["club","nation","trophy"].includes(c.group));
- const groupsB=categories.filter(c=>
-   ["teammate","league","trophy"].includes(c.group));
+  const level = difficulty.value;
+  const result = [];
 
- // Recherche de 6 catégories donnant 9 intersections valides
- for(let attempt=0;attempt<12000;attempt++){
-   let r=shuffle(groupsA).slice(0,3);
-   let c=shuffle(groupsB).slice(0,3);
+  const clubCounts = {};
+  const nationCounts = {};
+  const trophyCounts = {};
+  const leagueCounts = {};
+  const coachCounts = {};
 
-   if(new Set([...r,...c].map(x=>x.id)).size!==6)continue;
+  for(const p of players){
+    for(const v of p.c) clubCounts[v]=(clubCounts[v]||0)+1;
+    for(const v of p.nt) nationCounts[v]=(nationCounts[v]||0)+1;
+    for(const v of p.t) trophyCounts[v]=(trophyCounts[v]||0)+1;
+    for(const v of p.l) leagueCounts[v]=(leagueCounts[v]||0)+1;
+    for(const v of p.co) coachCounts[v]=(coachCounts[v]||0)+1;
+  }
 
-   let valid=true;
-   for(let i=0;i<3;i++){
-     for(let j=0;j<3;j++){
-       if(getCandidates(r[i],c[j]).length===0){
-         valid=false;
-         break;
-       }
-     }
-   }
+  for(const [key,counts,type,prefix] of [
+    ["c",clubCounts,"club","club"],
+    ["nt",nationCounts,"nation","pays"],
+    ["t",trophyCounts,"trophy","trophée"]
+  ]){
+    for(const [value,count] of Object.entries(counts)){
+      if(count<2) continue;
+      result.push(category(prefix+value,value,p=>p[key].includes(value),type));
+    }
+  }
 
-   if(valid)return {r,c};
- }
+  if(level !== "easy"){
+    for(const [value,count] of Object.entries(leagueCounts)){
+      if(count<2) continue;
+      result.push(category("league"+value,value,p=>p.l.includes(value),"league"));
+    }
+    for(const [value,count] of Object.entries(coachCounts)){
+      if(count<2) continue;
+      result.push(category("coach"+value,"Entraîné par "+value,p=>p.co.includes(value),"coach"));
+    }
 
- // Tableau de secours
- const r=categories.filter(c=>["psg","real","barca"].includes(c.id));
- const c=categories.filter(c=>["playedMessi","playedDiMaria","playedHakimi"].includes(c.id));
- return {r,c};
+    // Les relations entre coéquipiers sont enregistrées explicitement.
+    const teammateCounts = {};
+    for(const p of players){
+      for(const mate of p.mates || []){
+        teammateCounts[mate]=(teammateCounts[mate]||0)+1;
+      }
+    }
+    for(const [value,count] of Object.entries(teammateCounts)){
+      if(count<2) continue;
+      result.push(category(
+        "mate"+value,
+        "A joué avec "+value,
+        p => (p.mates||[]).some(m=>normalize(m)===normalize(value)),
+        "mate"
+      ));
+    }
+  }
+
+  if(level === "hard"){
+    result.push(category("heightLow","Moins de 1,65 m",p=>p.h<165,"height"));
+    result.push(category("heightHigh","Plus de 1,96 m",p=>p.h>196,"height"));
+  }
+
+  return result;
 }
 
-function drawBoard(){
- boardElement.innerHTML="";
- boardElement.appendChild(createCategory(""));
-
- currentCols.forEach(c=>{
-   boardElement.appendChild(createCategory(c.name));
- });
-
- currentRows.forEach((r,i)=>{
-   boardElement.appendChild(createCategory(r.name));
-
-   for(let j=0;j<3;j++){
-     let index=i*3+j;
-     let cell=document.createElement("div");
-     cell.className="cell";
-
-     if(board[index]===1){
-       cell.textContent="O";
-       cell.classList.add("used","o");
-     }else if(board[index]===2){
-       cell.textContent="X";
-       cell.classList.add("used","x");
-     }else{
-       cell.textContent="+";
-     }
-
-     cell.onclick=()=>openCell(index);
-     boardElement.appendChild(cell);
-   }
- });
+function candidates(a,b){
+  return players.filter(p => a.test(p) && b.test(p));
 }
 
-function createCategory(name){
- let el=document.createElement("div");
- el.className="category";
- el.textContent=name;
- return el;
-}
+function generateGrid(){
+  const pool = makeCategories();
+  if(pool.length<6) return null;
 
-function openCell(index){
- if(finished||board[index]!==null)return;
+  // On recherche une grille dont les neuf croisements ont une réponse.
+  for(let attempt=0;attempt<35000;attempt++){
+    const shuffled = [...pool].sort(()=>Math.random()-.5);
+    const r = shuffled.slice(0,3);
+    const c = shuffled.slice(3,6);
 
- selectedCell=index;
- const row=currentRows[Math.floor(index/3)];
- const col=currentCols[index%3];
+    if(r.some((x,i)=>r.some((y,j)=>i!==j && x.id===y.id))) continue;
+    if(c.some((x,i)=>c.some((y,j)=>i!==j && x.id===y.id))) continue;
 
- document.getElementById("question").textContent=
- row.name+" + "+col.name;
+    let valid = true;
+    for(const a of r){
+      for(const b of c){
+        if(candidates(a,b).length===0){valid=false;break;}
+      }
+      if(!valid) break;
+    }
+    if(valid) return {rows:r,cols:c};
+  }
 
- document.getElementById("feedback").textContent="";
- document.getElementById("answer").value="";
- document.getElementById("modal").style.display="flex";
- document.getElementById("answer").focus();
-}
-
-function normalize(str){
- return str.toLowerCase()
- .normalize("NFD")
- .replace(/[\u0300-\u036f]/g,"")
- .replace(/[^a-z0-9 ]/g,"")
- .trim()
- .replace(/\s+/g," ");
-}
-
-function validate(){
- if(selectedCell===null)return;
-
- let answer=normalize(document.getElementById("answer").value);
- if(!answer)return;
-
- let row=currentRows[Math.floor(selectedCell/3)];
- let col=currentCols[selectedCell%3];
-
- let found=players.find(p=>{
-   let names=[p.n,...(p.a||[])].map(normalize);
-   return names.includes(answer)&&
-   hasTag(p,row.id)&&hasTag(p,col.id);
- });
-
- if(!found){
-   document.getElementById("feedback").textContent=
-   "❌ Mauvaise réponse ou joueur ne correspondant pas aux catégories.";
-   return;
- }
-
- if(usedPlayers.includes(found.n)){
-   document.getElementById("feedback").textContent=
-   "⚠️ Ce joueur a déjà été utilisé !";
-   return;
- }
-
- usedPlayers.push(found.n);
- board[selectedCell]=currentPlayer;
-
- closeModal();
- document.getElementById("message").textContent=
- "✅ "+found.n+" : bonne réponse !";
-
- drawBoard();
- document.getElementById("usedCount").textContent=
- "Joueurs utilisés : "+usedPlayers.length+" / 9";
-
- if(checkWin()){
-   document.getElementById("message").textContent=
-   "🏆 Le joueur "+currentPlayer+" remporte la partie !";
-   scores[currentPlayer-1]++;
-   updateScores();
-   finished=true;
-   document.getElementById("turn").textContent="Partie terminée !";
-   return;
- }
-
- if(board.every(x=>x!==null)){
-   document.getElementById("message").textContent="🤝 Match nul !";
-   finished=true;
-   document.getElementById("turn").textContent="Partie terminée !";
-   return;
- }
-
- currentPlayer=currentPlayer===1?2:1;
- updateTurn();
-}
-
-function checkWin(){
- const lines=[
- [0,1,2],[3,4,5],[6,7,8],
- [0,3,6],[1,4,7],[2,5,8],
- [0,4,8],[2,4,6]
- ];
- return lines.some(line=>
-   line.every(i=>board[i]===currentPlayer)
- );
-}
-
-function closeModal(){
- document.getElementById("modal").style.display="none";
- selectedCell=null;
-}
-
-function updateTurn(){
- document.getElementById("turn").innerHTML=
- currentPlayer===1?
- 'Au tour du joueur 1 <span class="o">(O)</span>':
- 'Au tour du joueur 2 <span class="x">(X)</span>';
-}
-
-function updateScores(){
- document.getElementById("score1").textContent=scores[0];
- document.getElementById("score2").textContent=scores[1];
+  return null;
 }
 
 function newGame(){
- board=Array(9).fill(null);
- usedPlayers=[];
- currentPlayer=1;
- finished=false;
- selectedCell=null;
-
- let selected=makeCategories();
- currentRows=selected.r;
- currentCols=selected.c;
-
- document.getElementById("message").textContent=
- "Nouvelle grille ! À vous de jouer.";
- document.getElementById("usedCount").textContent=
- "Joueurs utilisés : 0 / 9";
-
- closeModal();
- drawBoard();
- updateTurn();
+  const grid = generateGrid();
+  if(!grid){
+    statusElement.textContent="Impossible de créer une grille avec ces catégories.";
+    messageElement.textContent="Essaie un autre niveau de difficulté.";
+    return;
+  }
+  rows=grid.rows;
+  cols=grid.cols;
+  board=Array(9).fill(null);
+  usedPlayers.clear();
+  currentPlayer=1;
+  finished=false;
+  winningCells=[];
+  messageElement.textContent="";
+  render();
+  updateStatus();
 }
 
-function resetScores(){
- scores=[0,0];
- updateScores();
+function render(){
+  boardElement.innerHTML="";
+  const corner=document.createElement("div");
+  corner.className="corner";
+  corner.textContent="CATÉGORIES";
+  boardElement.appendChild(corner);
+
+  for(const c of cols){
+    const el=document.createElement("div");
+    el.className="category";
+    el.textContent=c.label;
+    boardElement.appendChild(el);
+  }
+
+  for(let r=0;r<3;r++){
+    const rowLabel=document.createElement("div");
+    rowLabel.className="category";
+    rowLabel.textContent=rows[r].label;
+    boardElement.appendChild(rowLabel);
+
+    for(let c=0;c<3;c++){
+      const index=r*3+c;
+      const cell=document.createElement("button");
+      cell.className="cell";
+      cell.type="button";
+      const entry=board[index];
+
+      if(entry){
+        cell.classList.add(entry.player===1?"p1":"p2");
+        if(winningCells.includes(index)) cell.classList.add("winner");
+        const mark=document.createElement("span");
+        mark.className="mark";
+        mark.textContent=entry.player===1?"O":"X";
+        const answer=document.createElement("span");
+        answer.className="answer";
+        answer.textContent=entry.name;
+        cell.append(mark,answer);
+        cell.disabled=true;
+      }else{
+        cell.innerHTML="<span style='font-size:1.5rem;color:#6d849e'>+</span>";
+        cell.disabled=finished;
+        cell.addEventListener("click",()=>play(index));
+      }
+      boardElement.appendChild(cell);
+    }
+  }
+  document.getElementById("score1").textContent=scores[0]+" victoire(s)";
+  document.getElementById("score2").textContent=scores[1]+" victoire(s)";
+  document.getElementById("player1").classList.toggle("active",currentPlayer===1&&!finished);
+  document.getElementById("player2").classList.toggle("active",currentPlayer===2&&!finished);
 }
 
-document.getElementById("answer").addEventListener("keydown",e=>{
- if(e.key==="Enter")validate();
+function findPlayer(answer){
+  const key=normalize(answer);
+  if(!key) return null;
+  return players.find(p =>
+    [p.n,...(p.a||[])].some(name=>normalize(name)===key)
+  ) || null;
+}
+
+function play(index){
+  if(finished || board[index]) return;
+  const r=Math.floor(index/3);
+  const c=index%3;
+  const answer=prompt(
+    "Quel joueur correspond à ces deux catégories ?\n\n"+
+    rows[r].label+" + "+cols[c].label
+  );
+  if(answer===null) return;
+
+  const player=findPlayer(answer.trim());
+  if(!player){
+    messageElement.textContent="Joueur introuvable dans la base. Vérifie l'orthographe ou essaie un autre nom.";
+    return;
+  }
+
+  const playerKey=normalize(player.n);
+  if(usedPlayers.has(playerKey)){
+    messageElement.textContent="Ce joueur a déjà été utilisé dans cette partie !";
+    return;
+  }
+
+  if(!rows[r].test(player) || !cols[c].test(player)){
+    messageElement.textContent=player.n+" ne correspond pas aux deux catégories.";
+    return;
+  }
+
+  usedPlayers.add(playerKey);
+  board[index]={player:currentPlayer,name:player.n};
+  messageElement.textContent="Bonne réponse : "+player.n+" !";
+  const win=checkWinner();
+  if(win){
+    finished=true;
+    winningCells=win;
+    scores[currentPlayer-1]++;
+    statusElement.textContent="Le joueur "+currentPlayer+" remporte la partie ! 🏆";
+    messageElement.textContent="Bien joué !";
+    render();
+    return;
+  }
+
+  if(board.every(Boolean)){
+    finished=true;
+    statusElement.textContent="Match nul !";
+    render();
+    return;
+  }
+
+  currentPlayer=currentPlayer===1?2:1;
+  render();
+  updateStatus();
+}
+
+function checkWinner(){
+  const lines=[
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for(const line of lines){
+    const [a,b,c]=line;
+    if(board[a] && board[b] && board[c] &&
+       board[a].player===board[b].player &&
+       board[b].player===board[c].player){
+      return line;
+    }
+  }
+  return null;
+}
+
+function updateStatus(){
+  statusElement.textContent="Au joueur "+currentPlayer+" de jouer ("+(currentPlayer===1?"O":"X")+")";
+}
+
+document.getElementById("newGame").addEventListener("click",newGame);
+difficulty.addEventListener("change",newGame);
+document.getElementById("resetScores").addEventListener("click",()=>{
+  scores=[0,0];
+  render();
+  messageElement.textContent="Scores remis à zéro.";
+});
+document.getElementById("rules").addEventListener("click",()=>{
+  alert("Trouve un joueur qui correspond aux deux catégories de la case. Une bonne réponse place ton symbole. Un joueur ne peut être utilisé qu'une fois par partie. Aligne trois symboles pour gagner !");
 });
 
 newGame();
-
 </script>
 </body>
 </html>
-
