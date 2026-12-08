@@ -8,56 +8,71 @@
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;
-  background:#101827;
-  color:white;
-  font-family:Arial,sans-serif;
-  text-align:center;
+ margin:0;background:#101827;color:white;
+ font-family:Arial,sans-serif;text-align:center;
 }
-header{padding:25px 10px}
-h1{color:#38e078;font-size:34px;margin:5px}
-.subtitle{color:#aab7c8}
-.container{max-width:750px;margin:auto;padding:15px}
+header{padding:22px 10px}
+h1{color:#39e783;font-size:34px;margin:5px}
+.subtitle{color:#9eafc5}
+.container{max-width:900px;margin:auto;padding:15px}
 .score{
  display:flex;justify-content:space-around;
- background:#1d2b40;padding:15px;border-radius:12px;
- margin-bottom:20px;
+ background:#1c2b40;padding:15px;border-radius:12px;
+ margin-bottom:18px
 }
-.score strong{display:block;font-size:25px;color:#38e078}
-#turn{font-size:20px;margin:20px}
-.grid{
+.score strong{display:block;font-size:27px;margin-top:5px}
+#turn{font-size:20px;margin:18px}
+.board{
  display:grid;
- grid-template-columns:repeat(4,1fr);
+ grid-template-columns:repeat(4,minmax(0,1fr));
  gap:6px;
 }
-.cell,.category{
- min-height:105px;
+.category{
+ background:#263b55;
  display:flex;align-items:center;justify-content:center;
- border-radius:9px;padding:8px;
- font-weight:bold;
+ min-height:95px;padding:8px;
+ border-radius:8px;font-size:13px;font-weight:bold;
 }
-.category{background:#263951;font-size:13px}
+.corner{background:transparent}
 .cell{
- background:#1d2b40;border:2px solid #34465d;
- cursor:pointer;font-size:15px;
+ background:#1b2b40;border:2px solid #344a65;
+ border-radius:9px;min-height:110px;
+ display:flex;align-items:center;justify-content:center;
+ cursor:pointer;font-size:45px;font-weight:bold;
  transition:.2s;
 }
-.cell:hover{background:#30445e}
-.cell.used{background:#243d35;border-color:#38e078;cursor:default}
-.cell small{display:block;color:#38e078;margin-top:5px}
+.cell:hover{background:#30445e;border-color:#39e783}
+.cell.used{cursor:not-allowed;background:#263a4d}
+.o{color:#39e783}
+.x{color:#ff6464}
+#message{min-height:30px;margin:16px;font-weight:bold}
 button{
- background:#38e078;color:#102017;
- border:none;padding:12px 20px;
- border-radius:8px;font-weight:bold;
- cursor:pointer;margin:8px;
+ background:#39e783;color:#102017;border:0;
+ padding:13px 22px;border-radius:8px;
+ font-size:15px;font-weight:bold;cursor:pointer;
+ margin:7px;
 }
+button:hover{filter:brightness(1.1)}
+.secondary{background:#30445e;color:white}
+.modal{
+ display:none;position:fixed;inset:0;
+ background:#000b;z-index:5;
+ align-items:center;justify-content:center;padding:15px;
+}
+.modalbox{
+ background:#1c2b40;padding:25px;border-radius:15px;
+ width:100%;max-width:420px;
+}
+.modalbox h2{color:#39e783}
 input{
- padding:13px;border-radius:8px;border:none;
- width:75%;max-width:350px;font-size:16px;
+ width:100%;padding:14px;border:0;border-radius:8px;
+ font-size:17px;margin:12px 0;
 }
-#message{min-height:28px;margin:15px;font-weight:bold}
-@media(max-width:500px){
- .cell,.category{min-height:85px;font-size:11px;padding:4px}
+.hint{color:#aab8ca;font-size:13px}
+#usedCount{color:#aab8ca;font-size:13px}
+@media(max-width:550px){
+ .category{font-size:10px;min-height:85px;padding:4px}
+ .cell{min-height:85px;font-size:36px}
  h1{font-size:27px}
 }
 </style>
@@ -66,159 +81,350 @@ input{
 
 <header>
 <h1>⚽ FC TIC-TAC-TOE</h1>
-<p class="subtitle">Le morpion des passionnés de football</p>
+<p class="subtitle">Le morpion ultime du football</p>
 </header>
 
 <div class="container">
 
 <div class="score">
-<div>Joueur 1<strong id="score1">0</strong></div>
-<div>Joueur 2<strong id="score2">0</strong></div>
+ <div>JOUEUR 1 <strong class="o" id="score1">0</strong></div>
+ <div>JOUEUR 2 <strong class="x" id="score2">0</strong></div>
 </div>
 
-<div id="turn">Tour du joueur 1</div>
+<div id="turn">Au tour du joueur 1 (O)</div>
 
-<div class="grid" id="grid"></div>
+<div class="board" id="board"></div>
 
-<div id="message"></div>
+<div id="message">Choisis une case et trouve un joueur !</div>
+<div id="usedCount">Joueurs utilisés : 0 / 9</div>
 
-<div>
-<input id="answer" placeholder="Nom d'un joueur de football..." />
-<button onclick="validate()">Valider</button>
+<button onclick="newGame()">🔄 Nouvelle partie</button>
+<button class="secondary" onclick="resetScores()">Remettre les scores à zéro</button>
+
 </div>
 
-<button onclick="newGame()">Nouvelle partie</button>
-
+<div class="modal" id="modal">
+ <div class="modalbox">
+  <h2>⚽ Trouve un joueur</h2>
+  <p id="question"></p>
+  <input id="answer" placeholder="Nom du footballeur..." autocomplete="off">
+  <p class="hint">Les accents et les majuscules ne comptent pas.</p>
+  <button onclick="validate()">Valider</button>
+  <button class="secondary" onclick="closeModal()">Annuler</button>
+  <p id="feedback"></p>
+ </div>
 </div>
 
 <script>
-const rows = [
- "A joué à Arsenal",
- "A joué au PSG",
- "A joué à Manchester City"
-];
 
-const cols = [
- "100+ buts en carrière",
- "A joué avec Di María",
- "A joué avec Agüero"
-];
+// =====================================
+// BASE DE DONNÉES DES JOUEURS
+// =====================================
 
-// Base de joueurs : ajoute autant de joueurs que tu veux.
-// Les catégories doivent correspondre à leur ligne et colonne.
+// Chaque joueur possède des catégories.
+// Ajoute des joueurs en respectant ce modèle.
+
 const players = [
- {n:"Kylian Mbappé",r:[1],c:[0,1]},
- {n:"Lionel Messi",r:[1],c:[0,1,2]},
- {n:"Neymar",r:[1],c:[0,1]},
- {n:"Edinson Cavani",r:[1],c:[0,1]},
- {n:"Zlatan Ibrahimovic",r:[1],c:[0]},
- {n:"Ángel Di María",r:[1],c:[1,2]},
- {n:"Thierry Henry",r:[0],c:[0]},
- {n:"Pierre-Emerick Aubameyang",r:[0],c:[0]},
- {n:"Alexis Sánchez",r:[0],c:[0]},
- {n:"Olivier Giroud",r:[0],c:[0]},
- {n:"Sergio Agüero",r:[2],c:[0,2]},
- {n:"Kevin De Bruyne",r:[2],c:[0,2]},
- {n:"Raheem Sterling",r:[2],c:[0,2]},
- {n:"David Silva",r:[2],c:[0,2]},
- {n:"Gabriel Jesus",r:[0,2],c:[2]},
- {n:"Oleksandr Zinchenko",r:[0,2],c:[2]}
+ {n:"Lionel Messi",a:["messi","leo messi"],t:["psg","barca","argentine","champions","ballondor","playedDiMaria","playedHakimi","playedNeymar","playedMbappe","playedAguero","laliga","worldcup"]},
+ {n:"Kylian Mbappé",a:["mbappe","kyky"],t:["psg","real","france","worldcup","playedMessi","playedNeymar","ligue1","champions","playedDiMaria","playedHakimi"]},
+ {n:"Ángel Di María",a:["di maria","angel di maria"],t:["psg","argentine","worldcup","playedMessi","playedNeymar","playedMbappe","champions","ligue1","benfica"]},
+ {n:"Achraf Hakimi",a:["hakimi","achraf"],t:["psg","maroc","playedMessi","playedMbappe","playedNeymar","ligue1","inter","real"]},
+ {n:"Neymar",a:["neymar jr"],t:["psg","barca","brazil","playedMessi","playedMbappe","playedDiMaria","champions","ligue1","laliga","playedAguero"]},
+ {n:"Cristiano Ronaldo",a:["cr7","ronaldo"],t:["real","juventus","portugal","playedBenzema","playedRooney","champions","ballondor","premier","worldcup"]},
+ {n:"Karim Benzema",a:["benzema","kb9"],t:["real","france","playedRonaldo","champions","ballondor","laliga","ligue1"]},
+ {n:"Luka Modric",a:["modric"],t:["real","croatia","playedRonaldo","champions","ballondor","laliga"]},
+ {n:"Sergio Ramos",a:["ramos"],t:["psg","real","spain","champions","laliga","ligue1"]},
+ {n:"Ousmane Dembélé",a:["dembele","ousmane"],t:["psg","barca","france","playedMessi","playedNeymar","playedMbappe","champions","ligue1","worldcup"]},
+ {n:"Luis Suárez",a:["suarez"],t:["barca","uruguay","playedMessi","playedNeymar","laliga","champions","worldcup"]},
+ {n:"Andrés Iniesta",a:["iniesta"],t:["barca","spain","champions","laliga","worldcup"]},
+ {n:"Xavi",a:["xavi hernandez"],t:["barca","spain","champions","laliga","worldcup"]},
+ {n:"Gerard Piqué",a:["pique"],t:["barca","spain","champions","laliga","worldcup"]},
+ {n:"Sergio Busquets",a:["busquets"],t:["barca","spain","playedMessi","champions","laliga","worldcup"]},
+ {n:"Erling Haaland",a:["haaland"],t:["city","norway","premier","champions","playedAguero"]},
+ {n:"Kevin De Bruyne",a:["de bruyne","kdb"],t:["city","belgium","premier","champions","playedAguero"]},
+ {n:"Sergio Agüero",a:["aguero","kun aguero"],t:["city","argentine","premier","playedMessi","champions"]},
+ {n:"Phil Foden",a:["foden"],t:["city","england","premier","champions"]},
+ {n:"Vincent Kompany",a:["kompany"],t:["city","belgium","premier"]},
+ {n:"Thierry Henry",a:["henry","titi"],t:["arsenal","france","barca","premier","champions","worldcup"]},
+ {n:"Mesut Özil",a:["ozil"],t:["arsenal","germany","real","premier","worldcup"]},
+ {n:"Alexis Sánchez",a:["alexis"],t:["arsenal","chile","premier","inter"]},
+ {n:"Bukayo Saka",a:["saka"],t:["arsenal","england","premier"]},
+ {n:"Cesc Fàbregas",a:["fabregas","cesc"],t:["arsenal","spain","barca","premier","laliga","worldcup"]},
+ {n:"Robert Lewandowski",a:["lewandowski","lewy"],t:["bayern","barca","poland","champions","laliga","bundesliga"]},
+ {n:"Thomas Müller",a:["muller"],t:["bayern","germany","champions","bundesliga","worldcup"]},
+ {n:"Manuel Neuer",a:["neuer"],t:["bayern","germany","champions","bundesliga","worldcup"]},
+ {n:"Harry Kane",a:["kane"],t:["bayern","england","premier","bundesliga"]},
+ {n:"Arjen Robben",a:["robben"],t:["bayern","netherlands","champions","bundesliga"]},
+ {n:"Zlatan Ibrahimović",a:["ibrahimovic","zlatan"],t:["psg","sweden","barca","ligue1","champions","seriea"]},
+ {n:"Edinson Cavani",a:["cavani"],t:["psg","uruguay","ligue1","premier"]},
+ {n:"Marco Verratti",a:["verratti"],t:["psg","italy","ligue1","champions"]},
+ {n:"Thiago Silva",a:["thiago silva"],t:["psg","brazil","chelsea","ligue1","premier","champions"]},
+ {n:"Ronaldinho",a:["ronaldinho"],t:["psg","barca","brazil","ligue1","laliga","ballondor","champions"]},
+ {n:"David Beckham",a:["beckham"],t:["psg","real","england","premier","champions"]},
+ {n:"Wayne Rooney",a:["rooney"],t:["manutd","england","premier","champions","playedRonaldo"]},
+ {n:"Paul Pogba",a:["pogba"],t:["juventus","france","manutd","seriea","premier","worldcup"]},
+ {n:"Gianluigi Buffon",a:["buffon"],t:["juventus","italy","seriea","worldcup"]},
+ {n:"Andrea Pirlo",a:["pirlo"],t:["juventus","italy","seriea","worldcup","champions"]},
+ {n:"Didier Drogba",a:["drogba"],t:["chelsea","ivory","premier","champions"]},
+ {n:"Eden Hazard",a:["hazard"],t:["chelsea","belgium","real","premier","laliga"]},
+ {n:"Frank Lampard",a:["lampard"],t:["chelsea","england","premier","champions"]},
+ {n:"Mohamed Salah",a:["salah"],t:["liverpool","egypt","premier","champions"]},
+ {n:"Sadio Mané",a:["mane"],t:["liverpool","senegal","bayern","premier","bundesliga","afcon"]},
+ {n:"Virgil van Dijk",a:["van dijk"],t:["liverpool","netherlands","premier","champions"]},
+ {n:"Steven Gerrard",a:["gerrard"],t:["liverpool","england","premier","champions"]},
+ {n:"Fabio Cannavaro",a:["cannavaro"],t:["italy","real","juventus","worldcup","ballondor"]},
+ {n:"Ronaldo Nazário",a:["ronaldo nazario","r9"],t:["brazil","real","inter","barca","worldcup","ballondor","laliga"]},
+ {n:"Kaká",a:["kaka"],t:["brazil","real","milan","champions","ballondor"]},
+ {n:"Samuel Eto'o",a:["etoo"],t:["cameroon","barca","inter","champions","laliga","seriea"]},
+ {n:"Yaya Touré",a:["yaya toure"],t:["ivory","city","barca","premier","champions"]},
+ {n:"Riyad Mahrez",a:["mahrez"],t:["algeria","city","premier","champions"]},
+ {n:"Jude Bellingham",a:["bellingham"],t:["real","england","laliga","champions"]},
+ {n:"Rodri",a:["rodrigo hernandez"],t:["city","spain","premier","champions","worldcup"]},
+ {n:"Antoine Griezmann",a:["griezmann"],t:["france","atletico","barca","laliga","worldcup"]},
+ {n:"Zinédine Zidane",a:["zidane","zizou"],t:["france","real","juventus","worldcup","champions","ballondor","seriea","laliga"]},
+ {n:"Patrick Vieira",a:["vieira"],t:["arsenal","france","inter","premier","seriea"]},
+ {n:"Samuel Umtiti",a:["umtiti"],t:["barca","france","worldcup","laliga"]},
+ {n:"Achraf Hakimi",a:["achraf"],t:["psg","maroc","real","inter","ligue1","seriea"]}
 ];
 
-let board = Array(9).fill(null);
-let player = 1;
-let scores = [0,0];
-let finished = false;
+// =====================================
+// CATÉGORIES
+// =====================================
 
-const grid = document.getElementById("grid");
+const categories = [
+ {id:"psg",name:"A joué au PSG",group:"club"},
+ {id:"real",name:"A joué au Real Madrid",group:"club"},
+ {id:"barca",name:"A joué au FC Barcelone",group:"club"},
+ {id:"city",name:"A joué à Manchester City",group:"club"},
+ {id:"arsenal",name:"A joué à Arsenal",group:"club"},
+ {id:"bayern",name:"A joué au Bayern Munich",group:"club"},
+ {id:"juventus",name:"A joué à la Juventus",group:"club"},
+ {id:"liverpool",name:"A joué à Liverpool",group:"club"},
+ {id:"inter",name:"A joué à l'Inter Milan",group:"club"},
+ {id:"chelsea",name:"A joué à Chelsea",group:"club"},
+ {id:"manutd",name:"A joué à Manchester United",group:"club"},
+ {id:"milan",name:"A joué à l'AC Milan",group:"club"},
+ {id:"atletico",name:"A joué à l'Atlético",group:"club"},
 
-function createGrid(){
- grid.innerHTML="<div></div>";
- cols.forEach(c=>{
-   const d=document.createElement("div");
-   d.className="category";
-   d.textContent=c;
-   grid.appendChild(d);
+ {id:"france",name:"International français",group:"nation"},
+ {id:"argentine",name:"International argentin",group:"nation"},
+ {id:"brazil",name:"International brésilien",group:"nation"},
+ {id:"portugal",name:"International portugais",group:"nation"},
+ {id:"spain",name:"International espagnol",group:"nation"},
+ {id:"england",name:"International anglais",group:"nation"},
+ {id:"germany",name:"International allemand",group:"nation"},
+ {id:"italy",name:"International italien",group:"nation"},
+ {id:"maroc",name:"International marocain",group:"nation"},
+ {id:"uruguay",name:"International uruguayen",group:"nation"},
+ {id:"netherlands",name:"International néerlandais",group:"nation"},
+ {id:"ivory",name:"International ivoirien",group:"nation"},
+ {id:"senegal",name:"International sénégalais",group:"nation"},
+ {id:"norway",name:"International norvégien",group:"nation"},
+ {id:"croatia",name:"International croate",group:"nation"},
+
+ {id:"worldcup",name:"A gagné la Coupe du monde",group:"trophy"},
+ {id:"champions",name:"A gagné la Ligue des champions",group:"trophy"},
+ {id:"ballondor",name:"A gagné le Ballon d'Or",group:"trophy"},
+ {id:"afcon",name:"A gagné la CAN",group:"trophy"},
+
+ {id:"playedMessi",name:"A joué avec Messi",group:"teammate"},
+ {id:"playedRonaldo",name:"A joué avec Cristiano Ronaldo",group:"teammate"},
+ {id:"playedNeymar",name:"A joué avec Neymar",group:"teammate"},
+ {id:"playedMbappe",name:"A joué avec Mbappé",group:"teammate"},
+ {id:"playedDiMaria",name:"A joué avec Di María",group:"teammate"},
+ {id:"playedHakimi",name:"A joué avec Hakimi",group:"teammate"},
+ {id:"playedAguero",name:"A joué avec Agüero",group:"teammate"},
+ {id:"playedBenzema",name:"A joué avec Benzema",group:"teammate"},
+ {id:"playedRooney",name:"A joué avec Rooney",group:"teammate"},
+
+ {id:"premier",name:"A joué en Premier League",group:"league"},
+ {id:"laliga",name:"A joué en Liga",group:"league"},
+ {id:"seriea",name:"A joué en Serie A",group:"league"},
+ {id:"ligue1",name:"A joué en Ligue 1",group:"league"},
+ {id:"bundesliga",name:"A joué en Bundesliga",group:"league"}
+];
+
+// =====================================
+// LOGIQUE DU JEU
+// =====================================
+
+let board=Array(9).fill(null);
+let currentPlayer=1;
+let selectedCell=null;
+let usedPlayers=[];
+let scores=[0,0];
+let finished=false;
+let currentRows=[];
+let currentCols=[];
+
+const boardElement=document.getElementById("board");
+
+function shuffle(array){
+ return [...array].sort(()=>Math.random()-.5);
+}
+
+function hasTag(player,tag){
+ return player.t.includes(tag);
+}
+
+function getCandidates(row,col){
+ return players.filter(p=>hasTag(p,row.id)&&hasTag(p,col.id));
+}
+
+function makeCategories(){
+ const groupsA=categories.filter(c=>
+   ["club","nation","trophy"].includes(c.group));
+ const groupsB=categories.filter(c=>
+   ["teammate","league","trophy"].includes(c.group));
+
+ // Recherche de 6 catégories donnant 9 intersections valides
+ for(let attempt=0;attempt<12000;attempt++){
+   let r=shuffle(groupsA).slice(0,3);
+   let c=shuffle(groupsB).slice(0,3);
+
+   if(new Set([...r,...c].map(x=>x.id)).size!==6)continue;
+
+   let valid=true;
+   for(let i=0;i<3;i++){
+     for(let j=0;j<3;j++){
+       if(getCandidates(r[i],c[j]).length===0){
+         valid=false;
+         break;
+       }
+     }
+   }
+
+   if(valid)return {r,c};
+ }
+
+ // Tableau de secours
+ const r=categories.filter(c=>["psg","real","barca"].includes(c.id));
+ const c=categories.filter(c=>["playedMessi","playedDiMaria","playedHakimi"].includes(c.id));
+ return {r,c};
+}
+
+function drawBoard(){
+ boardElement.innerHTML="";
+ boardElement.appendChild(createCategory(""));
+
+ currentCols.forEach(c=>{
+   boardElement.appendChild(createCategory(c.name));
  });
 
- rows.forEach((r,i)=>{
-   const d=document.createElement("div");
-   d.className="category";
-   d.textContent=r;
-   grid.appendChild(d);
+ currentRows.forEach((r,i)=>{
+   boardElement.appendChild(createCategory(r.name));
 
    for(let j=0;j<3;j++){
-     const cell=document.createElement("div");
+     let index=i*3+j;
+     let cell=document.createElement("div");
      cell.className="cell";
-     cell.textContent="Clique ici";
-     cell.onclick=()=>selectCell(i*3+j);
-     grid.appendChild(cell);
+
+     if(board[index]===1){
+       cell.textContent="O";
+       cell.classList.add("used","o");
+     }else if(board[index]===2){
+       cell.textContent="X";
+       cell.classList.add("used","x");
+     }else{
+       cell.textContent="+";
+     }
+
+     cell.onclick=()=>openCell(index);
+     boardElement.appendChild(cell);
    }
  });
 }
 
-function selectCell(index){
- if(finished || board[index]!==null)return;
+function createCategory(name){
+ let el=document.createElement("div");
+ el.className="category";
+ el.textContent=name;
+ return el;
+}
 
- const input=document.getElementById("answer");
- const name=input.value.trim();
+function openCell(index){
+ if(finished||board[index]!==null)return;
 
- if(!name)return;
+ selectedCell=index;
+ const row=currentRows[Math.floor(index/3)];
+ const col=currentCols[index%3];
 
- const row=Math.floor(index/3);
- const col=index%3;
+ document.getElementById("question").textContent=
+ row.name+" + "+col.name;
 
- const found=players.find(p=>
-   p.n.toLowerCase()===name.toLowerCase() &&
-   p.r.includes(row) &&
-   p.c.includes(col)
- );
+ document.getElementById("feedback").textContent="";
+ document.getElementById("answer").value="";
+ document.getElementById("modal").style.display="flex";
+ document.getElementById("answer").focus();
+}
+
+function normalize(str){
+ return str.toLowerCase()
+ .normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"")
+ .replace(/[^a-z0-9 ]/g,"")
+ .trim()
+ .replace(/\s+/g," ");
+}
+
+function validate(){
+ if(selectedCell===null)return;
+
+ let answer=normalize(document.getElementById("answer").value);
+ if(!answer)return;
+
+ let row=currentRows[Math.floor(selectedCell/3)];
+ let col=currentCols[selectedCell%3];
+
+ let found=players.find(p=>{
+   let names=[p.n,...(p.a||[])].map(normalize);
+   return names.includes(answer)&&
+   hasTag(p,row.id)&&hasTag(p,col.id);
+ });
 
  if(!found){
-   document.getElementById("message").textContent=
-   "❌ Mauvaise réponse ! Réessaie.";
+   document.getElementById("feedback").textContent=
+   "❌ Mauvaise réponse ou joueur ne correspondant pas aux catégories.";
    return;
  }
 
- // Empêche de réutiliser un joueur déjà proposé
- if(playersUsed.includes(found.n)){
-   document.getElementById("message").textContent=
-   "Ce joueur a déjà été utilisé !";
+ if(usedPlayers.includes(found.n)){
+   document.getElementById("feedback").textContent=
+   "⚠️ Ce joueur a déjà été utilisé !";
    return;
  }
 
- playersUsed.push(found.n);
- board[index]=player;
+ usedPlayers.push(found.n);
+ board[selectedCell]=currentPlayer;
 
- const cells=document.querySelectorAll(".cell");
- cells[index].classList.add("used");
- cells[index].innerHTML=found.n+
-   "<small>Joueur "+player+"</small>";
-
+ closeModal();
  document.getElementById("message").textContent=
-   "✅ Bonne réponse !";
+ "✅ "+found.n+" : bonne réponse !";
+
+ drawBoard();
+ document.getElementById("usedCount").textContent=
+ "Joueurs utilisés : "+usedPlayers.length+" / 9";
 
  if(checkWin()){
    document.getElementById("message").textContent=
-     "🏆 Joueur "+player+" remporte la partie !";
-   scores[player-1]++;
+   "🏆 Le joueur "+currentPlayer+" remporte la partie !";
+   scores[currentPlayer-1]++;
    updateScores();
    finished=true;
+   document.getElementById("turn").textContent="Partie terminée !";
    return;
  }
 
  if(board.every(x=>x!==null)){
-   document.getElementById("message").textContent="Match nul !";
+   document.getElementById("message").textContent="🤝 Match nul !";
    finished=true;
+   document.getElementById("turn").textContent="Partie terminée !";
    return;
  }
 
- player=player===1?2:1;
+ currentPlayer=currentPlayer===1?2:1;
  updateTurn();
- input.value="";
 }
-
-let playersUsed=[];
 
 function checkWin(){
  const lines=[
@@ -226,15 +432,21 @@ function checkWin(){
  [0,3,6],[1,4,7],[2,5,8],
  [0,4,8],[2,4,6]
  ];
-
  return lines.some(line=>
-   line.every(i=>board[i]===player)
+   line.every(i=>board[i]===currentPlayer)
  );
 }
 
+function closeModal(){
+ document.getElementById("modal").style.display="none";
+ selectedCell=null;
+}
+
 function updateTurn(){
- document.getElementById("turn").textContent=
- "Tour du joueur "+player;
+ document.getElementById("turn").innerHTML=
+ currentPlayer===1?
+ 'Au tour du joueur 1 <span class="o">(O)</span>':
+ 'Au tour du joueur 2 <span class="x">(X)</span>';
 }
 
 function updateScores(){
@@ -242,24 +454,39 @@ function updateScores(){
  document.getElementById("score2").textContent=scores[1];
 }
 
-function validate(){
- const empty=board.findIndex(x=>x===null);
- if(empty!==-1)selectCell(empty);
-}
-
 function newGame(){
  board=Array(9).fill(null);
- playersUsed=[];
- player=1;
+ usedPlayers=[];
+ currentPlayer=1;
  finished=false;
- document.getElementById("answer").value="";
- document.getElementById("message").textContent="";
+ selectedCell=null;
+
+ let selected=makeCategories();
+ currentRows=selected.r;
+ currentCols=selected.c;
+
+ document.getElementById("message").textContent=
+ "Nouvelle grille ! À vous de jouer.";
+ document.getElementById("usedCount").textContent=
+ "Joueurs utilisés : 0 / 9";
+
+ closeModal();
+ drawBoard();
  updateTurn();
- createGrid();
 }
 
-createGrid();
-</script>
+function resetScores(){
+ scores=[0,0];
+ updateScores();
+}
 
+document.getElementById("answer").addEventListener("keydown",e=>{
+ if(e.key==="Enter")validate();
+});
+
+newGame();
+
+</script>
 </body>
 </html>
+
